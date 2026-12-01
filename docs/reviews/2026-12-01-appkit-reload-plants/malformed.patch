@@ -1,0 +1,11 @@
+diff --git a/src/smoke.zig b/src/smoke.zig
+--- a/src/smoke.zig
++++ b/src/smoke.zig
+@@ -630,5 +630,7 @@
+     // The watcher and display link publish independently. Require a new frame
+     // after observing each refusal and before writing the next edit.
++    if (!editor.hide.?(p)) return error.HideFailed;
+     try waitForFrames(instance, instance.framesPresented() + 1);
++    say("plant: passed the targeted frame wait", .{});
+
+     // Compiles and defines the wrong things, refused the same way. This is the
