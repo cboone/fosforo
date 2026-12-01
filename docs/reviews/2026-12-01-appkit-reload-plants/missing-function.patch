@@ -1,0 +1,10 @@
+diff --git a/src/smoke.zig b/src/smoke.zig
+--- a/src/smoke.zig
++++ b/src/smoke.zig
+@@ -640,4 +640,6 @@
+     if (gpu.Renderer.shaderStats().reloads != before_renamed.reloads) return error.BrokenShaderWasSwappedIn;
++    if (!editor.hide.?(p)) return error.HideFailed;
+     try waitForFrames(instance, instance.framesPresented() + 1);
++    say("plant: passed the targeted frame wait", .{});
+
+     // **A file the watcher can see change and cannot read, which is the row #118

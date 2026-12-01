@@ -623,12 +623,13 @@ fn hotReloadPhase(factory: *const c.clap_plugin_factory_t, parent: *anyopaque) !
     // Broken. The loop has to survive it, keep drawing, and keep the shader it
     // already had, which is the whole reason the swap is fail-soft.
     const before_broken = gpu.Renderer.shaderStats();
-    const frames_before_broken = instance.framesPresented();
     try fixture.write("this is not metal\n");
     try waitForReload(.{ .rejected = before_broken.rejected + 1 }, "a shader that does not compile");
 
     if (gpu.Renderer.shaderStats().reloads != before_broken.reloads) return error.BrokenShaderWasSwappedIn;
-    if (instance.framesPresented() <= frames_before_broken) return error.ShaderReloadStoppedTheLoop;
+    // The watcher and display link publish independently. Require a new frame
+    // after observing each refusal and before writing the next edit.
+    try waitForFrames(instance, instance.framesPresented() + 1);
 
     // Compiles and defines the wrong things, refused the same way. This is the
     // arm that proves the bytes on disk reached the compiler.
@@ -637,6 +638,7 @@ fn hotReloadPhase(factory: *const c.clap_plugin_factory_t, parent: *anyopaque) !
     try waitForReload(.{ .rejected = before_renamed.rejected + 1 }, "a shader missing what the pipelines ask for");
 
     if (gpu.Renderer.shaderStats().reloads != before_renamed.reloads) return error.BrokenShaderWasSwappedIn;
+    try waitForFrames(instance, instance.framesPresented() + 1);
 
     // **A file the watcher can see change and cannot read, which is the row #118
     // was filed about and the first instrument to execute it.** The two arms above
@@ -649,7 +651,6 @@ fn hotReloadPhase(factory: *const c.clap_plugin_factory_t, parent: *anyopaque) !
     // `shader.zig`'s tests are all pure and the file asserts that none of them
     // opens anything.
     const before_oversized = gpu.Renderer.shaderStats();
-    const frames_before_oversized = instance.framesPresented();
     try fixture.write(try oversizedShader(&buf));
     try waitForReload(
         .{ .unreadable = before_oversized.unreadable + 1 },
@@ -662,7 +663,7 @@ fn hotReloadPhase(factory: *const c.clap_plugin_factory_t, parent: *anyopaque) !
     const after_oversized = gpu.Renderer.shaderStats();
     if (after_oversized.reloads != before_oversized.reloads) return error.OversizedShaderWasSwappedIn;
     if (after_oversized.fallbacks != before_oversized.fallbacks) return error.OversizedShaderFellBack;
-    if (instance.framesPresented() <= frames_before_oversized) return error.ShaderReloadStoppedTheLoop;
+    try waitForFrames(instance, instance.framesPresented() + 1);
 
     // And recovery, with no restart, which is the property that makes any of this
     // usable: a typo must cost a save rather than a relaunch.
