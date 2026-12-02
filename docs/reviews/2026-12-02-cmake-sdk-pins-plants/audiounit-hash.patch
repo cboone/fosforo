@@ -1,0 +1,10 @@
+diff --git a/cmake/CMakeLists.txt b/cmake/CMakeLists.txt
+--- a/cmake/CMakeLists.txt
++++ b/cmake/CMakeLists.txt
+@@ -63,5 +63,5 @@
+ FetchContent_Declare(audiounit-sdk
+     URL https://codeload.github.com/apple/AudioUnitSDK/tar.gz/53a9a2008aae7fb1b0a9f093dd523b9b12f6c0d9
+-    URL_HASH SHA256=5d6ef0c2085e93d79da968695e2738784c19be84823901dfa2487e12ec75fdb9
++    URL_HASH SHA256=0d6ef0c2085e93d79da968695e2738784c19be84823901dfa2487e12ec75fdb9
+     SOURCE_SUBDIR unused
+ )

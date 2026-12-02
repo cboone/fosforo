@@ -1,0 +1,10 @@
+diff --git a/cmake/CMakeLists.txt b/cmake/CMakeLists.txt
+--- a/cmake/CMakeLists.txt
++++ b/cmake/CMakeLists.txt
+@@ -56,5 +56,5 @@
+ FetchContent_Declare(clap-sdk
+     URL https://codeload.github.com/free-audio/clap/tar.gz/69a69252fdd6ac1d06e246d9a04c0a89d9607a17
+-    URL_HASH SHA256=a70449a8bc8101f02b785c51a1604888b701247ecafea621633e2633bd019724
++    URL_HASH SHA256=070449a8bc8101f02b785c51a1604888b701247ecafea621633e2633bd019724
+     SOURCE_SUBDIR unused
+ )
