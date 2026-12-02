@@ -1,0 +1,70 @@
+{
+  "inputs": [
+    "build.zig",
+    "build.zig.zon",
+    "docs/reviews/2026-12-01-appkit-reload-plants/check.sh",
+    "docs/reviews/2026-12-01-appkit-reload-plants/setup.sh",
+    "docs/reviews/2026-12-02-appkit-first-reload.patch",
+    "macos/Info.plist",
+    "shaders/scope.metal",
+    "src/build_info.zig",
+    "src/canary.zig",
+    "src/clap/c.zig",
+    "src/clap/clap_all.h",
+    "src/clap/gate.zig",
+    "src/clap/gui.zig",
+    "src/clap/log.zig",
+    "src/clap/plugin.zig",
+    "src/clap/state.zig",
+    "src/dsp/ring.zig",
+    "src/gate_race.zig",
+    "src/gpu/iface.zig",
+    "src/gpu/measure.zig",
+    "src/gpu/metal/reload.zig",
+    "src/gpu/metal/renderer.zig",
+    "src/gpu/metal/shader.zig",
+    "src/gpu/palette.zig",
+    "src/gpu/verdict.zig",
+    "src/main.zig",
+    "src/measure_parity.zig",
+    "src/platform/displaylink.zig",
+    "src/platform/io.zig",
+    "src/platform/objc.zig",
+    "src/platform/view.zig",
+    "src/ring_race.zig",
+    "src/smoke.zig"
+  ],
+  "setup": "docs/reviews/2026-12-01-appkit-reload-plants/setup.sh",
+  "check": "docs/reviews/2026-12-01-appkit-reload-plants/check.sh",
+  "timeout": 120,
+  "green": {
+    "exit_code": 0,
+    "contains": [
+      "the shader swapped live, refused three bad ones, and recovered\n",
+      "smoke: appkit ok\n"
+    ],
+    "excludes": [
+      "skipping the live shader swap",
+      "smoke: appkit FAILED"
+    ]
+  },
+  "variants": [
+    {
+      "name": "late-first-reload-baseline",
+      "patch": "docs/reviews/2026-12-02-appkit-first-reload.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": [
+          "plant: first edit reloaded before sampling\n",
+          "for the watcher to pick up an edited shader\n",
+          "smoke: appkit FAILED: ShaderNeverReloaded\n"
+        ],
+        "excludes": [
+          "skipping the live shader swap",
+          "plant: passed the first reload wait",
+          "the shader swapped live, refused three bad ones, and recovered"
+        ]
+      }
+    }
+  ]
+}

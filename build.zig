@@ -668,11 +668,9 @@ fn addShaderValidationStep(b: *std.Build) void {
 /// The GUI smoke harness (src/smoke.zig and ADR 0013), which is the only thing
 /// here that runs a Metal or an AppKit call rather than type-checking one.
 ///
-/// Deliberately not wired into `zig build test`, on `addShaderValidationStep`'s
-/// precedent and ADR 0009's reasoning: making the default test path depend on a
-/// machine capability reintroduces exactly the non-hermetic build that ADR
-/// exists to prevent. The two halves are separate steps because their
-/// requirements are, a device for one and a window server as well for the other.
+/// Keep smoke checks outside `zig build test` so the default tests remain
+/// independent of machine capabilities (ADR 0009). The smoke checks run in
+/// separate steps because AppKit also needs a window server.
 fn addSmokeSteps(core: Core) void {
     const b = core.b;
 
@@ -692,10 +690,7 @@ fn addSmokeSteps(core: Core) void {
     // that offers one, for the reason in its own comment.
     const install = b.addInstallArtifact(exe, .{});
 
-    // Three halves now. `gpu` and `trace` need a device and no window, which is
-    // what lets CI require both; `appkit` needs a window server and runs there
-    // under `continue-on-error` (ADR 0013). They are registered in that order so
-    // running `smoke` locally reports the cheap failures first.
+    // CI requires all three checks. The AppKit step also needs a window server.
     const smoke = b.step("smoke", "Run every half of the smoke harness");
     smoke.dependOn(addSmokeHalf(b, exe, install, "gpu"));
     smoke.dependOn(addSmokeHalf(b, exe, install, "trace"));

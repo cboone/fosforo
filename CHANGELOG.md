@@ -82,6 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AppKit smoke captures the shader reload count before the first live edit, so the wait can observe a reload that has already finished ([#164](https://github.com/cboone/fosforo/issues/164)).
+
 - AppKit smoke waits for a new frame after each shader reload refusal using the existing frame timeout ([#162](https://github.com/cboone/fosforo/issues/162)).
 
 - `measure-trace` now reports the pixel-centred zero row and uses the same inclusive period band as the Zig measurement helpers. A cross-language test compares derived rows and generated period cases; the energy threshold is unchanged ([#130](https://github.com/cboone/fosforo/issues/130)).

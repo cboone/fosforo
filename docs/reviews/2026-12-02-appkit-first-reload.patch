@@ -1,0 +1,15 @@
+diff --git a/src/smoke.zig b/src/smoke.zig
+--- a/src/smoke.zig
++++ b/src/smoke.zig
+@@ -608,6 +608,10 @@
+     // An ordinary edit.
+-    const before_first = gpu.Renderer.shaderStats();
++    const before_edit = gpu.Renderer.shaderStats();
+     try fixture.write(try editedShader(&buf, "smoke reload one"));
++    try waitForReload(.{ .reloads = before_edit.reloads + 1 }, "the plant's first edit");
++    say("  plant: first edit reloaded before sampling", .{});
++    const before_first = gpu.Renderer.shaderStats();
+     try waitForReload(.{ .reloads = before_first.reloads + 1 }, "an edited shader");
++    say("  plant: passed the first reload wait", .{});
+
+     // **A second edit of exactly the same length**, which is the positive control
