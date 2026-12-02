@@ -20,9 +20,8 @@
 //!     appkit  a window server and a device view embedding, teardown order,
 //!                                          retain and release across cycles
 //!
-//! The first two are required in CI, because a hosted runner grants a device;
-//! the third runs there under `continue-on-error`, because it may grant no
-//! window server (ADR 0013).
+//! All three are required in CI. The AppKit step needs a window-server
+//! connection and has a two-minute timeout (ADR 0013).
 //!
 //! "Half" is now a misnomer three times over and is kept anyway, because
 //! `zig build smoke-gpu` and `smoke-appkit` are the names in every document and
@@ -433,10 +432,8 @@ fn moveBinding(buf: []u8) ![]const u8 {
 /// The invariant that can otherwise ruin a day: **a debug build opens its editor
 /// whatever is on disk.**
 ///
-/// In the GPU half rather than the AppKit one, deliberately, and that split is
-/// ADR 0013's own: this needs a device and no window, so it runs in the half CI
-/// *requires* rather than the half that runs under `continue-on-error`. The live
-/// swap needs a running loop and stays next door.
+/// The GPU half can check startup fallback with a device alone. The AppKit
+/// half checks live swaps with a running display link.
 ///
 /// Every arm asserts `probe` **succeeds**. A shader file that is missing, or
 /// malformed, or compiles without defining what the pipelines ask for, must all
@@ -609,8 +606,9 @@ fn hotReloadPhase(factory: *const c.clap_plugin_factory_t, parent: *anyopaque) !
     try waitForFrames(instance, 1);
 
     // An ordinary edit.
+    const before_first = gpu.Renderer.shaderStats();
     try fixture.write(try editedShader(&buf, "smoke reload one"));
-    try waitForReload(.{ .reloads = gpu.Renderer.shaderStats().reloads + 1 }, "an edited shader");
+    try waitForReload(.{ .reloads = before_first.reloads + 1 }, "an edited shader");
 
     // **A second edit of exactly the same length**, which is the positive control
     // for the change detector rather than a repeat of the arm above. A detector
