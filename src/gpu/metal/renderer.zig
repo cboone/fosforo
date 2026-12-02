@@ -1022,6 +1022,7 @@ const Mailbox = struct {
 const Watcher = if (shader.live) struct {
     thread: ?std.Thread = null,
     started: bool = false,
+    initial_stamp_taken: std.atomic.Value(bool) = .init(false),
 
     /// The stop flag **and** the futex word, which is what makes the wake
     /// race-free rather than lucky. The kernel re-checks the word under its own
@@ -1111,6 +1112,10 @@ const Watcher = if (shader.live) struct {
         return self.halt.load(.acquire) != running;
     }
 
+    fn initialStampTaken(self: *const Watcher) bool {
+        return self.initial_stamp_taken.load(.acquire);
+    }
+
     /// [watcher-thread] Wait out one poll interval, or until `stop` says
     /// otherwise.
     ///
@@ -1140,6 +1145,7 @@ const Watcher = if (shader.live) struct {
         var path_buf: shader.PathBuffer = undefined;
         const path = shader.resolvePath(&path_buf);
         self.watch.baseline(if (path) |p| shader.stamp(p) catch null else null);
+        self.initial_stamp_taken.store(true, .release);
 
         while (true) {
             self.park();
@@ -1227,6 +1233,9 @@ const Watcher = if (shader.live) struct {
     // and cannot drift from each other.
     fn start(_: *Watcher, _: objc.Object) void {}
     fn stop(_: *Watcher) void {}
+    fn initialStampTaken(_: *const Watcher) bool {
+        return false;
+    }
     fn drain(_: *Watcher) ?Pipelines {
         return null;
     }
@@ -2349,6 +2358,11 @@ pub const Renderer = struct {
     /// fixture only the new bytes could produce a diagnostic for.
     pub fn shaderStats() iface.ShaderStats {
         return shader_counters.stats();
+    }
+
+    /// [thread-safe] Whether this renderer's watcher has finished its initial stat attempt.
+    pub fn watcherInitialStampTaken(self: *const Renderer) bool {
+        return self.watcher.initialStampTaken();
     }
 
     /// [render-thread] Copy staging into this frame's buffer.
@@ -4232,6 +4246,21 @@ test "every outcome is credited at the one site that can produce it" {
     // process.
     try testing.expectEqual(8, canary.mentions(code, "shader_counters."));
     try testing.expectEqual(11, canary.mentions(code, "shader_counters"));
+}
+
+test "the watcher publishes readiness after taking its initial stamp" {
+    const code = canary.implementation(@embedFile("renderer.zig"));
+    const publish = "self.initial_stamp_taken.store(true, .release);";
+
+    try testing.expectEqual(1, canary.stated(code, "initial_stamp_taken: std.atomic.Value(bool) = .init(false),"));
+    try testing.expectEqual(1, canary.stated(code, publish));
+    try testing.expectEqual(1, canary.stated(code, "return self.initial_stamp_taken.load(.acquire);"));
+    try testing.expectEqual(2, canary.mentions(code, "self.initial_stamp_taken."));
+    try testing.expect(canary.statedBefore(
+        code,
+        "self.watch.baseline(if (path) |p| shader.stamp(p) catch null else null);",
+        publish,
+    ));
 }
 
 test "the watcher decides through one call, and the read waits on its answer" {

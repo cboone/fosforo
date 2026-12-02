@@ -413,7 +413,7 @@ pub const ShaderStats = struct {
 /// paying for indirection with a single implementation would buy nothing that
 /// the comptime check below does not buy for free.
 ///
-/// **Eleven operations.** Five of them the editor drives: `init`, `deinit`,
+/// **Twelve operations.** Five of them the editor drives: `init`, `deinit`,
 /// `resize`, `upload`, and `frame`. The rest are described below in the order
 /// they arrived, which is what the ordinals are for.
 ///
@@ -505,6 +505,9 @@ pub const ShaderStats = struct {
 /// 0013 records that nothing here can see. Like the two counters above it, a
 /// second backend would have to answer it: reloading is a property of compiling
 /// shaders at runtime (ADR 0009), not of Metal.
+///
+/// `watcherInitialStampTaken` is the twelfth. It tells the AppKit smoke harness
+/// when it can write the first shader edit for this renderer's watcher.
 pub const Renderer = @import("metal/renderer.zig").Renderer;
 
 // ADR 0005 asks a reviewer to treat a Metal type named above this seam as a
@@ -562,6 +565,7 @@ comptime {
     // because hot reload is otherwise unobservable from outside the picture, and
     // ADR 0013's whole position is that the picture is what nothing here can see.
     assertSignature("shaderStats", @TypeOf(Renderer.shaderStats), fn () ShaderStats);
+    assertSignature("watcherInitialStampTaken", @TypeOf(Renderer.watcherInitialStampTaken), fn (*const Renderer) bool);
 }
 
 fn assertSignature(comptime name: []const u8, comptime Found: type, comptime Want: type) void {

@@ -1,0 +1,10 @@
+diff --git a/src/smoke.zig b/src/smoke.zig
+--- a/src/smoke.zig
++++ b/src/smoke.zig
+@@ -605,5 +605,5 @@
+     // The first frame starts the watcher. An edit before its initial stamp
+     // would become the baseline and never trigger a reload.
+-    try waitForEditor(instance, 1, true);
++    try waitForEditor(instance, 1, false);
+
+     // An ordinary edit.
