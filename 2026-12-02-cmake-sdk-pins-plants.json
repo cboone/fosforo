@@ -1,0 +1,51 @@
+{
+  "inputs": [
+    "cmake/CMakeLists.txt",
+    "cmake/entry.cpp",
+    "docs/reviews/2026-12-02-cmake-sdk-pins-plants/audiounit-hash.patch",
+    "docs/reviews/2026-12-02-cmake-sdk-pins-plants/check.sh",
+    "docs/reviews/2026-12-02-cmake-sdk-pins-plants/clap-hash.patch"
+  ],
+  "check": "docs/reviews/2026-12-02-cmake-sdk-pins-plants/check.sh",
+  "timeout": 90,
+  "green": {
+    "exit_code": 0,
+    "contains": [
+      "CLAP version: 1.2.6",
+      "configuring auv2 sdk from",
+      "/_deps/audiounit-sdk-src",
+      "Build files have been written to:"
+    ],
+    "excludes": ["including CPM", "CMake Error"]
+  },
+  "variants": [
+    {
+      "name": "wrong-clap-hash",
+      "patch": "docs/reviews/2026-12-02-cmake-sdk-pins-plants/clap-hash.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": [
+          "Hash mismatch",
+          "free-audio/clap/tar.gz/69a69252fdd6ac1d06e246d9a04c0a89d9607a17",
+          "070449a8bc8101f02b785c51a1604888b701247ecafea621633e2633bd019724",
+          "a70449a8bc8101f02b785c51a1604888b701247ecafea621633e2633bd019724"
+        ],
+        "excludes": ["Build files have been written to:"]
+      }
+    },
+    {
+      "name": "wrong-audiounit-hash",
+      "patch": "docs/reviews/2026-12-02-cmake-sdk-pins-plants/audiounit-hash.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": [
+          "Hash mismatch",
+          "apple/AudioUnitSDK/tar.gz/53a9a2008aae7fb1b0a9f093dd523b9b12f6c0d9",
+          "0d6ef0c2085e93d79da968695e2738784c19be84823901dfa2487e12ec75fdb9",
+          "5d6ef0c2085e93d79da968695e2738784c19be84823901dfa2487e12ec75fdb9"
+        ],
+        "excludes": ["Build files have been written to:"]
+      }
+    }
+  ]
+}
