@@ -47,14 +47,34 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Let clap-wrapper fetch the SDKs it needs (AudioUnitSDK for AUv2, RtAudio and
-# RtMidi for the standalone) rather than requiring them to be present.
-set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES TRUE CACHE BOOL "" FORCE)
+include(FetchContent)
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+endif()
+
+# CLAP 1.2.6, matching the pinned clap-wrapper's SDK version.
+FetchContent_Declare(clap-sdk
+    URL https://codeload.github.com/free-audio/clap/tar.gz/69a69252fdd6ac1d06e246d9a04c0a89d9607a17
+    URL_HASH SHA256=a70449a8bc8101f02b785c51a1604888b701247ecafea621633e2633bd019724
+    SOURCE_SUBDIR unused
+)
+
+# AudioUnitSDK 1.1.0, matching the pinned clap-wrapper's SDK version.
+FetchContent_Declare(audiounit-sdk
+    URL https://codeload.github.com/apple/AudioUnitSDK/tar.gz/53a9a2008aae7fb1b0a9f093dd523b9b12f6c0d9
+    URL_HASH SHA256=5d6ef0c2085e93d79da968695e2738784c19be84823901dfa2487e12ec75fdb9
+    SOURCE_SUBDIR unused
+)
+
+# Populate the archives and let clap-wrapper create the SDK targets.
+FetchContent_MakeAvailable(clap-sdk audiounit-sdk)
+set(CLAP_SDK_ROOT "${clap-sdk_SOURCE_DIR}")
+set(AUDIOUNIT_SDK_ROOT "${audiounit-sdk_SOURCE_DIR}")
+set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES OFF)
 
 # Pinned to a commit rather than a release tag deliberately: the clap-first
 # entry point, make_clapfirst_plugins, postdates v0.9.1 and is not in any
 # tagged release yet. Move to a tag once one ships that contains it.
-include(FetchContent)
 FetchContent_Declare(clap-wrapper
     GIT_REPOSITORY https://github.com/free-audio/clap-wrapper.git
     GIT_TAG 35f524b771ec09f54c164720bb90f271273b37d3
