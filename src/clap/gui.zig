@@ -746,6 +746,12 @@ pub const Editor = struct {
         return self.presented.load(.acquire);
     }
 
+    /// [main-thread] Whether the current renderer's watcher has taken its initial stamp.
+    pub fn watcherInitialStampTaken(self: *const Editor) bool {
+        const renderer = if (self.renderer) |*renderer| renderer else return false;
+        return renderer.watcherInitialStampTaken();
+    }
+
     /// [thread-safe] Windows the producer lapped mid-copy since this editor was
     /// created.
     ///

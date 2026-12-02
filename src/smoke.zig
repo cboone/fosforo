@@ -601,9 +601,9 @@ fn hotReloadPhase(factory: *const c.clap_plugin_factory_t, parent: *anyopaque) !
 
     const instance = plugin.editorOf(p);
 
-    // The watcher starts on the first frame, so nothing below can be edited into
-    // existence until one has been drawn.
-    try waitForFrames(instance, 1);
+    // The first frame starts the watcher. An edit before its initial stamp
+    // would become the baseline and never trigger a reload.
+    try waitForEditor(instance, 1, true);
 
     // An ordinary edit.
     const before_first = gpu.Renderer.shaderStats();
@@ -1856,19 +1856,27 @@ fn oneCycle(
 }
 
 /// Block until the editor has presented `target` frames, or give up.
-///
-/// Polls rather than waiting on a condition variable, because the counter is
-/// written by CoreVideo's thread and this is a smoke test: a millisecond of
-/// latency costs nothing and a second synchronisation primitive is one more
-/// thing that can be the reason a run hangs.
 fn waitForFrames(editor: *const gui.Editor, target: u64) !void {
+    try waitForEditor(editor, target, false);
+}
+
+/// Poll the frame counter and, for reload startup, the watcher flag. The smoke
+/// harness can tolerate a millisecond of latency and avoids another wait primitive.
+fn waitForEditor(editor: *const gui.Editor, target: u64, require_watcher: bool) !void {
     var waited_us: u64 = 0;
-    while (editor.framesPresented() < target) {
+    while (true) {
+        const presented = editor.framesPresented();
+        if (presented >= target and (!require_watcher or editor.watcherInitialStampTaken())) return;
+
         if (waited_us >= frame_timeout_us) {
+            if (presented >= target) {
+                say("  waited {d}ms for the watcher's initial stamp", .{frame_timeout_us / std.time.us_per_ms});
+                return error.NoWatcherInitialStamp;
+            }
             say("  waited {d}ms for frame {d}, saw {d}", .{
                 frame_timeout_us / std.time.us_per_ms,
                 target,
-                editor.framesPresented(),
+                presented,
             });
             return error.NoFramePresented;
         }
