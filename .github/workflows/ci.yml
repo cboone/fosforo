@@ -187,7 +187,7 @@ jobs:
       - name: Run unit tests in the mode that ships
         run: zig build test-release
 
-      - uses: astral-sh/setup-uv@ed21f2f24f8dd64503750218de024bcf64c7250a # v7.1.5
+      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
         with:
           version: "0.13.7"
           enable-cache: false

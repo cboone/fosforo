@@ -13,6 +13,9 @@
     // Inline HTML is used sparingly where Markdown has no equivalent.
     "MD033": false,
 
+    // Allow bare URLs.
+    "MD034": false,
+
     // Prettier owns emphasis style, and the default "consistent" cannot
     // express what it does. Prettier writes `_emphasis_` everywhere except
     // where the emphasis falls inside a word, because CommonMark does not
