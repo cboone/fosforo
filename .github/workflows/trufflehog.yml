@@ -17,11 +17,9 @@ jobs:
   # Named for the tool rather than `scan`; see gitleaks.yml for the reason
   # and the measurement behind it.
   trufflehog:
-    uses: cboone/gh-actions/.github/workflows/scan-for-secrets.yml@3c9adb5a8b166444d3c0e3fe606d55f0dc7ac726 # v5.0.0
+    uses: cboone/gh-actions/.github/workflows/scan-for-secrets.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       tool: trufflehog
       # 53s max over 28 runs. An input rather than a job key, because the job
-      # belongs to the reusable workflow, whose own default is 15. The
-      # `Validate inputs` job there sets no timeout at all and so inherits
-      # GitHub's 360; that is not reachable from here.
+      # belongs to the reusable workflow, whose own default is 15.
       timeout-minutes: 3
