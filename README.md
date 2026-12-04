@@ -21,9 +21,9 @@ git clone https://github.com/cboone/fosforo.git
 cd fosforo
 ```
 
-Each command replaces any existing Fósforo bundles of the formats it installs under `~/Library/Audio/Plug-Ins/`.
+Quit the DAW before installing. The install commands below replace any existing Fósforo bundles of the formats they install under `~/Library/Audio/Plug-Ins/` and report the installed bundle hashes and provenance.
 
-For a CLAP host such as REAPER, build and install the CLAP bundle.
+For a CLAP host such as REAPER, build and install the CLAP bundle. Omit `--release=fast` for a Debug build with render-rate logging.
 
 ```bash
 zig build --release=fast install-clap
@@ -35,15 +35,15 @@ For Logic Pro, build and install both the CLAP and AUv2 bundles.
 zig build --release=fast install-plugins
 ```
 
-Both commands build what they install and report the installed bundle hashes and provenance.
-
 ## Usage
 
-Open your DAW, add Fósforo to a track that plays audio, and open the plugin editor. The plugin passes stereo audio through unchanged. Its resizable editor displays a trailing window of one channel.
+Verify the installed bundle hash and provenance before opening the DAW. Use the installed copy for the check. [Host verification notes](./docs/notes/host-verification.md)
 
-Confirm the bundle hash and provenance before relying on what the DAW shows. [Host verification notes](./docs/notes/host-verification.md)
+Launch the DAW, add Fósforo to a track that plays audio, and open the plugin editor. The plugin passes stereo audio through unchanged. Its resizable editor displays a trailing window of one channel.
 
-For a first check, play a steady tone and silence the source upstream of Fósforo while playback continues. Confirm that the trace follows the tone and settles to a flat line. For render-rate logging, build the CLAP in Debug by omitting `--release=fast`. [Diagnostics notes](./docs/notes/reading-diagnostics.md)
+Play a steady tone and silence the source upstream of Fósforo while playback continues. Confirm that the trace follows the tone and settles to a flat line.
+
+For CLAP render-rate logging, follow the [diagnostics notes](./docs/notes/reading-diagnostics.md).
 
 ## Current capabilities
 
