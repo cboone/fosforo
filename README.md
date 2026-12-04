@@ -1,20 +1,57 @@
-# fosforo
+# Fósforo
 
-A Mac-first GPU-rendered phosphor oscilloscope and signal-analysis plugin, authored as a CLAP and rendered with Metal.
+Fósforo is a GPU-rendered phosphor oscilloscope and signal-analysis plugin for Apple Silicon Macs. This repository is for developers and early testers who want to build the plugin from source and try it in a DAW. It is in early development, with no release yet.
 
-## Status
+## Installation
 
-Early development, and not yet worth installing unless you are working on it. No release has been cut.
+### Requirements
 
-What works: the plugin loads in REAPER and in Logic Pro, through the Audio Unit that [clap-wrapper](https://github.com/free-audio/clap-wrapper) projects it into. It passes stereo audio through unchanged, saves and restores its state, and taps one channel into a lock-free history buffer the render thread reads a trailing window from. It opens a resizable editor backed by a `CAMetalLayer` and renders into it at vsync, driven by a `CVDisplayLink`. **It draws the signal**, as a beam depositing energy into a persistent floating-point accumulation texture that decays between frames, so the trace glows and fades rather than being redrawn from nothing. The fade is exponential in real elapsed time against a time constant, so it looks the same at 60 Hz, at 120, and on a display that drifts between the two. The beam is real geometry: each inter-sample segment is a quad shaded by its distance from the beam's path, three points wide, with an intensity profile and antialiasing that come from the profile rather than from multisampling.
+- macOS on Apple Silicon
+- [Zig](https://ziglang.org/) 0.17.1 (pinned in `build.zig.zon`)
+- Xcode, for the Apple frameworks and SDK
+- CMake 3.21 or newer, only if building the Audio Unit for Logic
+- Network access to GitHub for the first build, when Zig and CMake fetch their pinned dependencies
 
-The beam is also velocity weighted, which is the relationship the whole characteristic look comes from: energy per unit length falls as a segment's screen length grows, so a slow sweep glows solid where a fast one smears dim.
+### Build from source
 
-What does not work yet: the trace follows the samples rather than the continuous waveform between them, so intersample peaks are invisible. That is the rest of [phase 3](https://github.com/cboone/fosforo/milestone/3), and it is one issue.
+Clone the repository and go to its root.
+
+```bash
+git clone https://github.com/cboone/fosforo.git
+cd fosforo
+```
+
+Each command replaces any existing Fósforo bundles of the formats it installs under `~/Library/Audio/Plug-Ins/`.
+
+For a CLAP host such as REAPER, build and install the CLAP bundle.
+
+```bash
+zig build --release=fast install-clap
+```
+
+For Logic Pro, build and install both the CLAP and AUv2 bundles.
+
+```bash
+zig build --release=fast install-plugins
+```
+
+Both commands build what they install and report the installed bundle hashes and provenance.
+
+## Usage
+
+Open your DAW, add Fósforo to a track that plays audio, and open the plugin editor. The plugin passes stereo audio through unchanged. Its resizable editor displays a trailing window of one channel.
+
+Confirm the bundle hash and provenance before relying on what the DAW shows. [Host verification notes](./docs/notes/host-verification.md)
+
+For a first check, play a steady tone and silence the source upstream of Fósforo while playback continues. Confirm that the trace follows the tone and settles to a flat line. For render-rate logging, build the CLAP in Debug by omitting `--release=fast`. [Diagnostics notes](./docs/notes/reading-diagnostics.md)
+
+## Current capabilities
+
+Fósforo has been verified in REAPER as a CLAP and in Logic Pro as an AUv2 built with [clap-wrapper](https://github.com/free-audio/clap-wrapper). It saves and restores its state. The Metal renderer accumulates and fades the trace over time, with slower sweeps appearing brighter. The trace follows the samples, so intersample peaks are not yet visible. The [trace and phosphor notes](./docs/notes/trace-and-phosphor-physics.md) describe the display in detail.
 
 ## Roadmap
 
-Six phases. [The build plan](./docs/plans/todo/2026-07-25-repo-foundation-and-phased-build-plan.md) holds the reasoning, the sequencing and the exit criteria for each; [the design brainstorm](./docs/design/scope-plugin-handoff.md) is the background it came from. Issues are filed one phase at a time, so a phase marked planned deliberately has none yet.
+[The build plan](./docs/plans/todo/2026-07-25-repo-foundation-and-phased-build-plan.md) describes the sequencing and exit criteria for each phase. [The design brainstorm](./docs/design/scope-plugin-handoff.md) records the original scope.
 
 | Phase | Scope                                                                       | Status      |
 | ----- | --------------------------------------------------------------------------- | ----------- |
@@ -28,46 +65,6 @@ Six phases. [The build plan](./docs/plans/todo/2026-07-25-repo-foundation-and-ph
 
 Deferred past v0.1.0 by [ADR 0012](./docs/adr/0012-phosphor-oscilloscope-first.md): multi-instance kick and bass alignment, the stereo lenses, and the rest of the analyzer family. [ADR 0011](./docs/adr/0011-auv2-first.md) defers AUv3, VST3, AAX and a standalone build; [ADR 0001](./docs/adr/0001-mac-first-apple-silicon.md) rules out Windows, Linux and Intel Macs.
 
-## Requirements
-
-- macOS on Apple Silicon
-- [Zig](https://ziglang.org/) 0.17.1 (pinned in `build.zig.zon`)
-- Xcode, for the Apple frameworks and SDK
-- CMake 3.21 or newer, only if building the Audio Unit for Logic
-- The Metal toolchain, only for `zig build validate-shaders`. Shaders compile at runtime from embedded source, so the build itself never needs it ([ADR 0009](./docs/adr/0009-runtime-shader-compilation.md))
-
-## Installation
-
-Build from source:
-
-```bash
-git clone https://github.com/cboone/fosforo.git
-cd fosforo
-zig build --release=fast
-```
-
-Install the CLAP for any CLAP-capable host (REAPER, Bitwig). This builds it, copies it into `~/Library/Audio/Plug-Ins/CLAP`, and prints the hash and the branch it came from, so the build a host loads can be told apart from the build you just made:
-
-```bash
-zig build --release=fast install-clap
-```
-
-Logic Pro loads only Audio Units, so it additionally needs the AUv2 build produced through [clap-wrapper](https://github.com/free-audio/clap-wrapper). This one command builds and installs both bundles, and is much slower, because CMake fetches the AudioUnit SDK:
-
-```bash
-zig build --release=fast install-plugins
-```
-
-`--release=fast` has to be repeated on each of those, because every `install-*` step builds what it installs and a plain `zig build` is a Debug build. Installing Debug is a reasonable thing to want while there is nothing to look at yet, since the render meter described below is compiled out of a release build, but it should be something you chose rather than something the flag's absence did quietly.
-
-## Usage
-
-Insert it on a track as you would any analyzer: it passes audio through unchanged, so it can sit anywhere in a chain without altering the signal. Open its editor and it renders, resizably, at your display's refresh rate.
-
-There is a trace to look at now, and looking at it is still not the check. A trace stuck flat at zero looks correct against silence, and a window that froze several seconds ago looks identical to a live one against steady material, so "I can see a waveform" separates neither case from a working editor. Two things do: stop the transport and confirm the trace goes flat within a frame or two, and count periods against the 20 ms the window holds rather than judging the shape. On an empty display the background is `RGB(5, 5, 8)`, a phosphor screen's unlit state and, by eye, black.
-
-A debug build also emits a once-a-second `rendering at N Hz` line, which is the only positive statement that frames are being presented. It reaches the host through `clap.log`, and REAPER implements that extension and then discards what it receives, so the copy you can actually read is the one debug builds mirror to `stderr`: launch REAPER from a terminal. A release build compiles out both that mirror and the meter behind it, so nothing reports there.
-
 ## License
 
-[MIT License](./LICENSE). TL;DR: Do whatever you want with this software, just keep the copyright notice included. The authors aren't liable if something goes wrong.
+[MIT License](./LICENSE).
